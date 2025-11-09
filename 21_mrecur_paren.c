@@ -1,34 +1,65 @@
 #include <stdio.h>
+#include <stdbool.h>
+#include <string.h>
 
-int checkOpen(const char str[], int index);
-int checkClose(const char str[], int index);
+bool parse_curly(const char *expr, int *index);
+bool parse_square(const char *expr, int *index);
 
-int checkOpen(const char str[], int index) {
-    if (str[index] == '\0')
-        return 0;
-    if (str[index] == '(')
-        return 1 + checkClose(str, index + 1);
-    
-    return checkOpen(str, index + 1);
+bool is_valid_expression(const char *expr) {
+    int index = 0;
+    while (expr[index] != '\0') {
+        if (expr[index] == '{') {
+            if (!parse_curly(expr, &index)) return false;
+        } else if (expr[index] == '[') {
+            if (!parse_square(expr, &index)) return false;
+        } else if (expr[index] == '}' || expr[index] == ']') {
+            return false;
+        }
+        index++;
+    }
+    return true;
 }
 
-int checkClose(const char str[], int index) {
-    if (str[index] == '\0')
-        return -1;
-    if (str[index] == ')')
-        return checkOpen(str, index + 1) - 1;
-    
-    return checkClose(str, index + 1);
+bool parse_curly(const char *expr, int *index) {
+    (*index)++;
+    while (expr[*index] != '\0') {
+        if (expr[*index] == '}') {
+            return true;
+        } else if (expr[*index] == '{') {
+            if (!parse_curly(expr, index)) return false;
+        } else if (expr[*index] == '[') {
+            if (!parse_square(expr, index)) return false;
+        }
+        (*index)++;
+    }
+    return false;
+}
+
+bool parse_square(const char *expr, int *index) {
+    (*index)++;
+    while (expr[*index] != '\0') {
+        if (expr[*index] == ']') {
+            return true;
+        } else if (expr[*index] == '[') {
+            if (!parse_square(expr, index)) return false;
+        } else if (expr[*index] == '{') {
+            if (!parse_curly(expr, index)) return false;
+        }
+        (*index)++;
+    }
+    return false;
 }
 
 int main() {
-    char str[100];
-    printf("Enter a string of parentheses: ");
-    scanf("%99s", str);
-    
-    if (checkOpen(str, 0) == 0)
-        printf("The parentheses are balanced.\n");
-    else
-        printf("The parentheses are not balanced.\n");
+    char expression[256];
+
+    printf("Enter an expression with [] and {}: ");
+    scanf("%255s", expression);
+
+    if (is_valid_expression(expression)) {
+        printf("The expression is valid.\n");
+    } else {
+        printf("The expression is invalid.\n");
+    }
     return 0;
 }
